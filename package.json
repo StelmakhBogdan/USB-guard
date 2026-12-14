@@ -1,0 +1,25 @@
+{
+  "name": "usb-guard",
+  "version": "2.2.0",
+  "description": "USB Guard — блокування USB-флешок і зовнішніх дисків на Windows 10/11 за білим списком серійних номерів",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:StelmakhBogdan/USB-guard.git"
+  },
+  "scripts": {
+    "dev": "go run -tags mock . --dev 8765 dev",
+    "start": "go run .",
+    "test": "go test ./...",
+    "vet": "node scripts/build.mjs --vet",
+    "fmt": "gofmt -w .",
+    "build": "node scripts/build.mjs",
+    "build:res": "node scripts/build.mjs --res",
+    "package": "node scripts/build.mjs --package",
+    "clean": "node scripts/build.mjs --clean"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

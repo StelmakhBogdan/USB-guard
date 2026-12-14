@@ -1,0 +1,18 @@
+# Артефакти збірки
+dist/
+*.exe
+winres/.app.generated.rc
+
+# IDE / ОС
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Node (на випадок, якщо колись з'являться залежності)
+node_modules/
+
+# Python (tools/)
+__pycache__/
+.venv/

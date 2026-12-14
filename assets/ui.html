@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>USB Guard</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,__ICON__">
+<style>
+:root{
+  --bg:#f3f5f8;--card:#fff;--ink:#16202c;--muted:#64748b;--line:#e3e8ef;
+  --blue:#2563eb;--blue-d:#1d4ed8;--green:#15803d;--green-bg:#e7f6ec;--red:#b91c1c;--red-bg:#fdecec;
+  --amber:#b45309;--amber-bg:#fff4e0;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;background:#0f1b2d;color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:.2px}
+.logo small{font-weight:400;color:#93a4bd;font-size:12px}
+.status{display:flex;align-items:center;gap:9px;margin-left:8px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:13px;white-space:nowrap}
+.status .dot{width:9px;height:9px;border-radius:50%}
+.status.on{background:#163d2a;color:#9ff0bf}.status.on .dot{background:#34d27b;box-shadow:0 0 0 4px #34d27b33}
+.status.off{background:#3d1a1a;color:#ffb4b4}.status.off .dot{background:#f87171}
+.status.warn{background:#3d2e12;color:#ffd58a}.status.warn .dot{background:#f5a524}
+.agent{color:#93a4bd;font-size:12px}
+.spacer{flex:1}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}
+button:hover{background:#f6f8fb;border-color:#cfd7e2}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.primary:hover{background:var(--blue-d)}
+button.danger{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button.ghost-light{background:transparent;color:#e2e8f0;border-color:#33445e}
+button.ghost-light:hover{background:#1a2a42}
+button.lock{background:#dc2626;border-color:#dc2626;color:#fff;font-weight:600;padding:9px 16px}
+button.lock:hover{background:#b91c1c}
+button.unlock{background:#fff;color:#0f1b2d;font-weight:600;padding:9px 16px}
+button.add{color:var(--blue);border-color:#bfd2fb;background:#f2f6ff;font-weight:600;padding:4px 11px}
+button.add:hover{background:#e4edff}
+button.del{color:var(--red);border-color:#f3c4c4;background:#fff6f6;font-weight:600;padding:4px 11px}
+button.del:hover{background:#fdecec}
+.lang{display:flex;gap:4px;padding:3px;border:1px solid #33445e;border-radius:9px;margin-left:4px}
+.lang button{background:transparent;border:2px solid transparent;padding:3px 5px;border-radius:6px;line-height:0;opacity:.55}
+.lang button:hover{background:#1a2a42;opacity:.9}
+.lang button.on{border-color:#e8b430;opacity:1;background:#1a2a42}
+.lang svg{width:26px;height:17px;border-radius:2px;display:block}
+main{flex:1;display:grid;grid-template-rows:1fr 1fr auto;gap:14px;padding:16px 22px 16px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 1px 2px #0f1b2d0a}
+.card h2{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
+.card h2 .count{background:#eef2f7;color:var(--muted);font-size:12px;padding:1px 8px;border-radius:999px;font-weight:600}
+.head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.head .hint{color:var(--muted);font-size:12.5px}
+.scroll{overflow:auto;flex:1;min-height:0}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:#f8fafc;text-align:left;font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:8px 12px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:9px 12px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafcff}
+td.mono,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px}
+td.r{text-align:right}
+th.chk,td.chk{width:34px;text-align:center}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.ok{background:var(--green-bg);color:var(--green)}
+.pill.bad{background:var(--red-bg);color:var(--red)}
+.muted{color:var(--muted)}
+.tag-self{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;background:var(--amber-bg);color:var(--amber);font-size:11.5px;font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+input[type=text]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:7px;min-width:230px;outline:none}
+input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
+.log{background:#0f1b2d;color:#cbd5e1;border-radius:12px;font:12px/1.5 Consolas,monospace;padding:10px 14px;height:118px;overflow:auto;white-space:pre}
+.log .e{color:#fca5a5}.log .w{color:#fcd34d}
+.modal-bg{position:fixed;inset:0;background:#0f1b2d80;display:none;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:14px;width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px #0004}
+.modal h3{margin:0;padding:18px 20px 6px;font-size:17px}
+.modal .body{padding:6px 20px 14px;overflow:auto;white-space:pre-wrap}
+.modal .body.form{white-space:normal}
+.modal .btns{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px}
+.form label{display:block;font-weight:600;font-size:13px;margin:0 0 12px}
+.form label.row{display:flex;align-items:center;gap:8px;font-weight:500}
+.form input[type=text],.form textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:7px;outline:none;resize:vertical}
+.form textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
+.preview{background:#202020;color:#fff;border-radius:8px;padding:10px 14px 12px;margin-top:4px;font-size:13px;box-shadow:0 6px 20px #0003}
+.pv-head{display:flex;align-items:center;gap:7px;color:#ccc;font-size:12px;margin-bottom:8px}
+.pv-body{display:flex;gap:12px;align-items:flex-start}
+.pv-title{font-weight:600;margin-bottom:2px}.pv-text{color:#ddd;white-space:pre-wrap}.pv-dev{color:#aaa;font-size:12px;margin-top:6px}
+.busy{position:fixed;inset:0;background:#ffffff99;display:none;align-items:center;justify-content:center;z-index:60;font-weight:600;gap:12px}
+.spin{width:22px;height:22px;border:3px solid #c7d2fe;border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;right:22px;bottom:22px;background:#0f1b2d;color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 10px 30px #0003;opacity:0;transform:translateY(10px);transition:.25s;z-index:70;max-width:420px}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:#7f1d1d}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <img src="data:image/png;base64,__ICON__" width="34" height="34" alt="">
+    <div>USB Guard <small id="ver"></small></div>
+  </div>
+  <div id="status" class="status off"><span class="dot"></span><span id="statusText">…</span></div>
+  <span id="agent" class="agent"></span>
+  <div class="spacer"></div>
+  <button id="btnNotify" class="ghost-light" data-i18n="btnNotify"></button>
+  <button id="btnBlock" class="lock"></button>
+  <button id="btnUnblock" class="unlock" data-i18n="btnUnblock"></button>
+  <div class="lang" role="group">
+    <button data-lang="uk" title="Українська"><svg viewBox="0 0 3 2"><rect width="3" height="1" fill="#0057B7"/><rect y="1" width="3" height="1" fill="#FFD700"/></svg></button>
+    <button data-lang="en" title="English"><svg viewBox="0 0 60 30"><clipPath id="fs"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="ft"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fs)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ft)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="head">
+      <h2><span data-i18n="devTitle"></span> <span class="count" id="devCount">0</span></h2>
+      <span class="hint" data-i18n="devHint"></span>
+      <div class="spacer"></div>
+      <button id="btnAddSel" disabled data-i18n="addSel"></button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th class="chk"><input type="checkbox" id="devAll"></th><th data-i18n="thModel"></th><th data-i18n="thSerial"></th><th>VID:PID</th><th data-i18n="thDisks"></th><th data-i18n="thSize"></th><th data-i18n="thState"></th><th></th></tr></thead>
+        <tbody id="devBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <h2><span data-i18n="wlTitle"></span> <span class="count" id="wlCount">0</span></h2>
+      <button id="btnImport" data-i18n="import"></button>
+      <button id="btnExport" data-i18n="export"></button>
+      <input type="file" id="file" accept=".txt,.csv,text/plain" hidden>
+      <div class="spacer"></div>
+      <input type="text" id="manual" data-i18n-ph="manualPh" autocomplete="off" spellcheck="false">
+      <button id="btnManual" data-i18n="manualAdd"></button>
+      <button id="btnDelSel" class="del" disabled data-i18n="delSel"></button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th class="chk"><input type="checkbox" id="wlAll"></th><th data-i18n="thValue"></th><th data-i18n="thComment"></th><th data-i18n="thAdded"></th><th data-i18n="thNow"></th><th></th></tr></thead>
+        <tbody id="wlBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="log" id="log"></div>
+</main>
+
+<div class="modal-bg" id="modalBg"><div class="modal">
+  <h3 id="mTitle"></h3><div class="body" id="mBody"></div>
+  <div class="btns"><button id="mCancel" data-i18n="cancel"></button><button id="mOk" class="primary">OK</button></div>
+</div></div>
+
+<div class="modal-bg" id="nBg"><div class="modal">
+  <h3 data-i18n="nHead"></h3>
+  <div class="body form">
+    <p class="muted" style="margin:0 0 12px" data-i18n="nIntro"></p>
+    <label class="row"><input type="checkbox" id="nEnabled"> <span data-i18n="nEnable"></span></label>
+    <label><span data-i18n="nTitleLbl"></span><input type="text" id="nTitle" maxlength="120"></label>
+    <label><span data-i18n="nTextLbl"></span><textarea id="nText" rows="4" maxlength="600"></textarea></label>
+    <div class="preview">
+      <div class="pv-head"><img src="data:image/png;base64,__ICON__" width="18" height="18" alt=""> USB Guard</div>
+      <div class="pv-body"><img src="data:image/png;base64,__ICON__" width="44" height="44" alt=""><div>
+        <div class="pv-title" id="pvTitle"></div><div class="pv-text" id="pvText"></div>
+        <div class="pv-dev">SanDisk Cruzer Blade (S/N 4C530001231105117385)</div></div></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button id="nReset" style="margin-right:auto" data-i18n="nReset"></button>
+    <button id="nTest" data-i18n="nTest"></button>
+    <button id="nCancel" data-i18n="cancel"></button>
+    <button id="nSave" class="primary" data-i18n="nSave"></button>
+  </div>
+</div></div>
+
+<div class="busy" id="busy"><div class="spin"></div><span id="busyText"></span></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const I18N = {
+uk: {
+  title: "USB Guard — контроль USB-носіїв",
+  statusOn: "Блокування УВІМКНЕНО", statusWarn: "Увімкнено, але політика не записана", statusOff: "Блокування ВИМКНЕНО",
+  agent: "Фоновий агент: ", agent_running: "працює", agent_installed: "встановлено, не запущено", agent_none: "не встановлено",
+  btnNotify: "🔔 Сповіщення", btnBlock: "🔒 Заблокувати всі флешки", btnApply: "🔒 Застосувати блокування", btnUnblock: "🔓 Розблокувати все",
+  devTitle: "Підключені носії", devHint: "Лише ті, яких немає в білому списку. Натисніть «Додати», щоб дозволити носій.",
+  addSel: "➕ Додати вибрані", thModel: "Модель", thSerial: "Серійний номер", thDisks: "Диски", thSize: "Розмір", thState: "Стан",
+  add: "➕ Додати", selfExe: "⚠ програма запущена звідси", selfExeTip: "Програма USB Guard запущена з цього носія",
+  noSerial: "немає — буде за Instance ID", stWorking: "Працює", stBlocked: "Заблоковано (код {n})",
+  devEmpty: "Немає підключених носіїв поза білим списком",
+  wlTitle: "Білий список", import: "📂 Імпорт з TXT", export: "💾 Експорт", manualPh: "Серійний номер вручну", manualAdd: "Додати",
+  delSel: "✖ Видалити вибрані", thValue: "Серійний номер / Instance ID", thComment: "Коментар / модель", thAdded: "Додано", thNow: "Зараз",
+  connected: "підключено", del: "✖ Видалити", wlEmpty: "Білий список порожній. Імпортуйте TXT-файл або додайте носії зверху.",
+  cancel: "Скасувати", wait: "Зачекайте…",
+  noSerialTitle: "Носій без серійного номера",
+  noSerialText: "У цих носіїв немає власного серійного номера:\n\n{list}\n\nЇх буде додано за Instance ID, тобто дозвіл діятиме лише в тому самому USB-порту.",
+  addBtn: "Додати", adding: "Додаю в білий список…", addedToast: "Додано в білий список: {n}",
+  removeTitle: "Видалення з білого списку", removeText: "Видалити з білого списку записів: {n}?",
+  removeWarn: "Блокування увімкнене: ці носії, якщо вони підключені, буде відразу відключено.",
+  removeBtn: "Видалити", removing: "Видаляю…", removedToast: "Видалено: {n}",
+  manualAdding: "Додаю…", manualToast: "Додано: {v}",
+  importing: "Імпортую {f}…", importedToast: "Імпортовано: {n}", dupToast: ", дублікатів пропущено: {n}", exportToast: "Білий список збережено",
+  blockTitle: "Увімкнути блокування?", blockIntro: "Буде заблоковано всі USB-флешки та зовнішні диски, крім білого списку (записів: {n}).",
+  blockNow: "Зараз буде відключено:", blockSave: "Збережіть відкриті на них файли!", noSN: "без S/N",
+  blockSelf: "⚠ Програму запущено з носія, який буде заблоковано. Спочатку додайте його в білий список, інакше вікно програми може закритися.",
+  blockEmpty: "Білий список порожній, тому заблоковано буде ВСІ флешки.",
+  blockFoot: "Клавіатури, миші та інші пристрої, які не є накопичувачами, не зачіпаються. Блокування діятиме й після перезавантаження.",
+  blockBtn: "Заблокувати", blocking: "Вмикаю блокування…", blockedToast: "Блокування увімкнено",
+  unblockTitle: "Розблокувати все?", unblockText: "Блокування буде вимкнено, політики та фоновий агент прибрано. Усі флешки знову запрацюють.\n\nБілий список збережеться.",
+  unblockBtn: "Розблокувати", unblocking: "Вимикаю блокування…", unblockedToast: "Блокування вимкнено",
+  lost: "Зв'язок зі службовою частиною втрачено. Перезапустіть програму.",
+  nHead: "🔔 Сповіщення користувачу",
+  nIntro: "Коли носій блокується, користувач побачить сповіщення Windows праворуч унизу екрана. Нижче рядком додається модель і серійний номер носія.",
+  nEnable: "Показувати сповіщення при блокуванні", nTitleLbl: "Заголовок", nTextLbl: "Текст повідомлення",
+  nReset: "Типовий текст", nTest: "Надіслати тест", nSave: "Зберегти", sending: "Надсилаю тест…", saving: "Зберігаю…",
+  nTestToast: "Тестове сповіщення надіслано — перевірте правий нижній кут екрана", nSavedToast: "Налаштування сповіщень збережено",
+  E_BAD_SERIAL: "Некоректний серійний номер", E_DUPLICATE: "Такий запис уже є в білому списку", E_BAD_FILE: "Некоректний файл",
+  E_NOTIFY_EMPTY: "Заголовок і текст сповіщення не можуть бути порожніми", E_NOTIFY_LONG: "Задовгий текст (заголовок до 120, повідомлення до 600 символів)",
+  E_NO_SESSIONS: "Немає активних сеансів користувачів"
+},
+en: {
+  title: "USB Guard — USB storage control",
+  statusOn: "Blocking ON", statusWarn: "Enabled, but policy not applied", statusOff: "Blocking OFF",
+  agent: "Background agent: ", agent_running: "running", agent_installed: "installed, not running", agent_none: "not installed",
+  btnNotify: "🔔 Notifications", btnBlock: "🔒 Block all USB drives", btnApply: "🔒 Re-apply blocking", btnUnblock: "🔓 Unblock all",
+  devTitle: "Connected drives", devHint: "Only drives that are not in the whitelist. Click “Add” to allow a drive.",
+  addSel: "➕ Add selected", thModel: "Model", thSerial: "Serial number", thDisks: "Drives", thSize: "Size", thState: "Status",
+  add: "➕ Add", selfExe: "⚠ app is running from here", selfExeTip: "USB Guard is running from this drive",
+  noSerial: "none — will use Instance ID", stWorking: "Working", stBlocked: "Blocked (code {n})",
+  devEmpty: "No connected drives outside the whitelist",
+  wlTitle: "Whitelist", import: "📂 Import TXT", export: "💾 Export", manualPh: "Serial number (manual)", manualAdd: "Add",
+  delSel: "✖ Remove selected", thValue: "Serial number / Instance ID", thComment: "Comment / model", thAdded: "Added", thNow: "Now",
+  connected: "connected", del: "✖ Remove", wlEmpty: "The whitelist is empty. Import a TXT file or add drives above.",
+  cancel: "Cancel", wait: "Please wait…",
+  noSerialTitle: "Drive without a serial number",
+  noSerialText: "These drives have no serial number of their own:\n\n{list}\n\nThey will be added by Instance ID, so the permission will work only in the same USB port.",
+  addBtn: "Add", adding: "Adding to whitelist…", addedToast: "Added to whitelist: {n}",
+  removeTitle: "Remove from whitelist", removeText: "Remove {n} entries from the whitelist?",
+  removeWarn: "Blocking is ON: these drives will be disconnected immediately if they are plugged in.",
+  removeBtn: "Remove", removing: "Removing…", removedToast: "Removed: {n}",
+  manualAdding: "Adding…", manualToast: "Added: {v}",
+  importing: "Importing {f}…", importedToast: "Imported: {n}", dupToast: ", duplicates skipped: {n}", exportToast: "Whitelist saved",
+  blockTitle: "Turn blocking on?", blockIntro: "All USB flash drives and external disks will be blocked except the whitelist ({n} entries).",
+  blockNow: "Will be disconnected now:", blockSave: "Save any files open on them!", noSN: "no S/N",
+  blockSelf: "⚠ The app is running from a drive that will be blocked. Add it to the whitelist first, otherwise the app window may close.",
+  blockEmpty: "The whitelist is empty, so ALL flash drives will be blocked.",
+  blockFoot: "Keyboards, mice and other non-storage devices are not affected. Blocking stays active after a reboot.",
+  blockBtn: "Block", blocking: "Turning blocking on…", blockedToast: "Blocking is ON",
+  unblockTitle: "Unblock everything?", unblockText: "Blocking will be turned off, the policies and the background agent removed. All flash drives will work again.\n\nThe whitelist is kept.",
+  unblockBtn: "Unblock", unblocking: "Turning blocking off…", unblockedToast: "Blocking is OFF",
+  lost: "Lost connection to the service part. Please restart the app.",
+  nHead: "🔔 User notification",
+  nIntro: "When a drive is blocked, the user sees a Windows notification in the bottom-right corner of the screen. The drive model and serial number are added as the last line.",
+  nEnable: "Show a notification when a drive is blocked", nTitleLbl: "Title", nTextLbl: "Message text",
+  nReset: "Default text", nTest: "Send test", nSave: "Save", sending: "Sending test…", saving: "Saving…",
+  nTestToast: "Test notification sent — check the bottom-right corner of the screen", nSavedToast: "Notification settings saved",
+  E_BAD_SERIAL: "Invalid serial number", E_DUPLICATE: "This entry is already in the whitelist", E_BAD_FILE: "Invalid file",
+  E_NOTIFY_EMPTY: "Notification title and text must not be empty", E_NOTIFY_LONG: "Text is too long (title up to 120, message up to 600 characters)",
+  E_NO_SESSIONS: "No active user sessions"
+}};
+
+// Переклад рядків журналу (журнал на диску ведеться українською)
+const LOG_EN = [
+  [/Імпорт (.*): додано (\d+), дублікатів (\d+)/, "Import $1: added $2, duplicates $3"],
+  [/Агент запущено \(PID (\d+)\)/, "Agent started (PID $1)"],
+  [/Блокування ВИМКНЕНО, політики прибрано\./, "Blocking OFF, policies removed."],
+  [/Блокування УВІМКНЕНО \(відключено носіїв: (\d+)\)/, "Blocking ON (drives disconnected: $1)"],
+  [/Видалено з білого списку: /, "Removed from whitelist: "],
+  [/Внутрішня помилка: /, "Internal error: "],
+  [/Додано в білий список: /, "Added to whitelist: "],
+  [/Додано вручну: /, "Added manually: "],
+  [/Дозволено, вмикаю: /, "Allowed, enabling: "],
+  [/Не вдалося відключити: /, "Failed to disconnect: "],
+  [/Заблоковано: /, "Blocked: "],
+  [/Користувача сповіщено про блокування/, "User notified about blocking"],
+  [/Налаштування сповіщень збережено \(увімкнено: (\w+)\)/, "Notification settings saved (enabled: $1)"],
+  [/Не вдалося записати політику: /, "Failed to write policy: "],
+  [/Не вдалося зберегти налаштування: /, "Failed to save settings: "],
+  [/Носій знову вмикається після блокування — схоже, політика не діє \(потрібна Windows 10 2004\+ або її перекриває доменна GPO\): /, "Drive keeps re-enabling after blocking — the policy seems inactive (Windows 10 2004+ required, or overridden by domain GPO): "],
+  [/Носій із системним диском (\S+) не блокується: /, "Drive with system disk $1 is not blocked: "],
+  [/Помилка агента: /, "Agent error: "],
+  [/Сповіщення не показано: /, "Notification not shown: "],
+  [/немає активних сеансів користувачів/, "no active user sessions"],
+  [/Спроба підключити заблокований носій: /, "Blocked drive plugged in: "],
+  [/Фоновий агент встановлено: /, "Background agent installed: "],
+  [/Фоновий агент не встановлено: /, "Background agent not installed: "],
+  [/S\/N: немає/, "S/N: none"],
+  [/\[імітація toast\]/, "[toast simulation]"]
+];
+function logLine(l) {
+  if (LANG !== "en") return l;
+  for (const [re, rep] of LOG_EN) l = l.replace(re, rep);
+  return l;
+}
+function fmtSize(b) {
+  if (!b) return "";
+  const u = LANG === "en" ? ["B", "KB", "MB", "GB", "TB"] : ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+  let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return (i < 2 ? b.toFixed(0) : b.toFixed(1)) + " " + u[i];
+}
+
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let LANG = null, S = null, lastKey = "", lastLog = "", busy = false, offline = 0;
+
+function t(k, v) {
+  let s = (I18N[LANG || "uk"][k] != null ? I18N[LANG || "uk"][k] : I18N.uk[k]);
+  if (s == null) return k;
+  if (v) for (const n in v) s = s.split("{" + n + "}").join(v[n]);
+  return s;
+}
+
+function applyLang(l) {
+  LANG = l;
+  document.documentElement.lang = l;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = t(e.dataset.i18nPh));
+  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+  lastKey = ""; lastLog = "";
+  if (S) render(S);
+}
+
+async function api(path, body) {
+  const r = await fetch(path, {method: body === undefined ? "GET" : "POST",
+    headers: {"X-Token": T, "Content-Type": "application/json"},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  if (!r.ok) { const m = (await r.text()).trim(); throw new Error(I18N.uk[m] ? t(m) : (m || ("HTTP " + r.status))); }
+  return r.headers.get("Content-Type").includes("json") ? r.json() : r.text();
+}
+
+function toast(msg, err) {
+  const el = $("toast"); el.textContent = msg; el.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.className = "toast", 3800);
+}
+
+function dialog(title, text, okText, danger) {
+  return new Promise(res => {
+    $("mTitle").textContent = title; $("mBody").textContent = text;
+    $("mOk").textContent = okText || "OK"; $("mOk").className = danger ? "danger" : "primary";
+    $("modalBg").style.display = "flex"; $("mOk").focus();
+    const done = v => { $("modalBg").style.display = "none"; $("mOk").onclick = $("mCancel").onclick = null; res(v); };
+    $("mOk").onclick = () => done(true); $("mCancel").onclick = () => done(false);
+  });
+}
+
+async function run(text, fn) {
+  if (busy) return; busy = true;
+  $("busyText").textContent = text || t("wait"); const tm = setTimeout(() => $("busy").style.display = "flex", 250);
+  try { const r = await fn(); if (r && r.version) render(r); else if (r && r.state) render(r.state); return r; }
+  catch (e) { toast(e.message, true); }
+  finally { clearTimeout(tm); $("busy").style.display = "none"; busy = false; }
+}
+
+function render(s) {
+  S = s;
+  if (!LANG) applyLang(s.lang || "uk");
+  $("ver").textContent = "v" + s.appVersion;
+  const st = $("status");
+  if (s.enabled && s.policyActive) { st.className = "status on"; $("statusText").textContent = t("statusOn"); }
+  else if (s.enabled) { st.className = "status warn"; $("statusText").textContent = t("statusWarn"); }
+  else { st.className = "status off"; $("statusText").textContent = t("statusOff"); }
+  $("agent").textContent = t("agent") + t("agent_" + s.agent);
+  $("btnBlock").textContent = s.enabled ? t("btnApply") : t("btnBlock");
+
+  const key = JSON.stringify([s.devices, s.whitelist]);
+  if (key !== lastKey) {
+    lastKey = key;
+    const selDev = new Set([...document.querySelectorAll(".dchk:checked")].map(c => c.value));
+    const selWl = new Set([...document.querySelectorAll(".wchk:checked")].map(c => c.value));
+    $("devCount").textContent = s.devices.length;
+    $("devBody").innerHTML = s.devices.length ? s.devices.map(d => `
+      <tr>
+        <td class="chk"><input type="checkbox" class="dchk" value="${esc(d.instanceId)}" ${selDev.has(d.instanceId) ? "checked" : ""}></td>
+        <td>${esc(d.model) || '<span class="muted">—</span>'}${d.selfExe ? '<span class="tag-self" title="' + esc(t("selfExeTip")) + '">' + esc(t("selfExe")) + '</span>' : ""}</td>
+        <td class="mono">${d.serial ? esc(d.serial) : '<span class="muted" title="' + esc(d.instanceId) + '">' + esc(t("noSerial")) + '</span>'}</td>
+        <td class="mono">${esc(d.vidpid)}</td>
+        <td>${esc(d.letters)}</td>
+        <td>${esc(fmtSize(d.sizeBytes))}</td>
+        <td><span class="pill ${d.working ? "ok" : "bad"}">${esc(d.working ? t("stWorking") : t("stBlocked", {n: d.problem}))}</span></td>
+        <td class="r"><button class="add" data-add="${esc(d.instanceId)}">${esc(t("add"))}</button></td>
+      </tr>`).join("") : `<tr><td colspan="8" class="empty">${esc(t("devEmpty"))}</td></tr>`;
+
+    $("wlCount").textContent = s.whitelist.length;
+    $("wlBody").innerHTML = s.whitelist.length ? s.whitelist.map(e => `
+      <tr>
+        <td class="chk"><input type="checkbox" class="wchk" value="${esc(e.value)}" ${selWl.has(e.value) ? "checked" : ""}></td>
+        <td class="mono">${esc(e.value)}</td>
+        <td>${esc(e.comment)}</td>
+        <td class="muted">${esc(e.added)}</td>
+        <td>${e.connected ? '<span class="pill ok">' + esc(t("connected")) + '</span>' : ""}</td>
+        <td class="r"><button class="del" data-del="${esc(e.value)}">${esc(t("del"))}</button></td>
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">${esc(t("wlEmpty"))}</td></tr>`;
+    $("devAll").checked = false; $("wlAll").checked = false;
+    updateSel();
+  }
+
+  const lk = LANG + JSON.stringify(s.log || []);
+  if (lk === lastLog) return;
+  lastLog = lk;
+  const log = $("log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 5;
+  log.innerHTML = (s.log || []).map(l => {
+    const c = l.includes("[ERROR]") ? "e" : l.includes("[WARN]") ? "w" : "";
+    return `<div class="${c}">${esc(logLine(l))}</div>`;
+  }).join("");
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+
+function updateSel() {
+  $("btnAddSel").disabled = !document.querySelector(".dchk:checked");
+  $("btnDelSel").disabled = !document.querySelector(".wchk:checked");
+}
+
+async function addDevices(ids) {
+  const devs = S.devices.filter(d => ids.includes(d.instanceId));
+  const noSerial = devs.filter(d => !d.serial);
+  if (noSerial.length && !await dialog(t("noSerialTitle"),
+      t("noSerialText", {list: noSerial.map(d => "• " + (d.model || d.instanceId)).join("\n")}), t("addBtn"))) return;
+  const r = await run(t("adding"), () => api("/api/add", {ids}));
+  if (r) toast(t("addedToast", {n: devs.length}));
+}
+
+async function removeEntries(values) {
+  let text = t("removeText", {n: values.length}) + "\n\n" + values.slice(0, 15).map(v => "• " + v).join("\n");
+  if (S.enabled) text += "\n\n" + t("removeWarn");
+  if (!await dialog(t("removeTitle"), text, t("removeBtn"), true)) return;
+  const r = await run(t("removing"), () => api("/api/remove", {values}));
+  if (r) toast(t("removedToast", {n: values.length}));
+}
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-add]"); if (a) return addDevices([a.dataset.add]);
+  const d = e.target.closest("[data-del]"); if (d) return removeEntries([d.dataset.del]);
+  const l = e.target.closest("[data-lang]");
+  if (l && l.dataset.lang !== LANG) { applyLang(l.dataset.lang); api("/api/lang", {lang: LANG}).catch(() => {}); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "devAll") document.querySelectorAll(".dchk").forEach(c => c.checked = e.target.checked);
+  if (e.target.id === "wlAll") document.querySelectorAll(".wchk").forEach(c => c.checked = e.target.checked);
+  updateSel();
+});
+$("btnAddSel").onclick = () => addDevices([...document.querySelectorAll(".dchk:checked")].map(c => c.value));
+$("btnDelSel").onclick = () => removeEntries([...document.querySelectorAll(".wchk:checked")].map(c => c.value));
+
+$("btnManual").onclick = async () => {
+  const v = $("manual").value.trim(); if (!v) return $("manual").focus();
+  const r = await run(t("manualAdding"), () => api("/api/add-manual", {value: v}));
+  if (r) { $("manual").value = ""; toast(t("manualToast", {v})); }
+};
+$("manual").addEventListener("keydown", e => { if (e.key === "Enter") $("btnManual").click(); });
+
+$("btnImport").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0]; $("file").value = ""; if (!f) return;
+  const buf = new Uint8Array(await f.arrayBuffer()); let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  const r = await run(t("importing", {f: f.name}), () => api("/api/import", {name: f.name, data: btoa(bin)}));
+  if (r) toast(t("importedToast", {n: r.added}) + (r.duplicates ? t("dupToast", {n: r.duplicates}) : ""));
+};
+
+$("btnExport").onclick = async () => {
+  try {
+    const text = await api("/api/export");
+    if (window.showSaveFilePicker) {
+      const h = await showSaveFilePicker({suggestedName: "whitelist.txt", types: [{description: "Text", accept: {"text/plain": [".txt"]}}]});
+      const w = await h.createWritable(); await w.write(text); await w.close();
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/plain"}));
+      a.download = "whitelist.txt"; a.click();
+    }
+    toast(t("exportToast"));
+  } catch (e) { if (e.name !== "AbortError") toast(e.message, true); }
+};
+
+$("btnBlock").onclick = async () => {
+  const victims = S.devices.filter(d => d.working);
+  let text = t("blockIntro", {n: S.whitelist.length}) + "\n";
+  if (victims.length) text += "\n" + t("blockNow") + "\n" + victims.map(d => "• " + (d.model || "?") + "  [" + (d.serial || t("noSN")) + "]" + (d.letters ? "  " + d.letters : "")).join("\n") + "\n\n" + t("blockSave") + "\n";
+  if (victims.some(d => d.selfExe)) text += "\n" + t("blockSelf") + "\n";
+  if (!S.whitelist.length) text += "\n" + t("blockEmpty") + "\n";
+  text += "\n" + t("blockFoot");
+  if (!await dialog(t("blockTitle"), text, t("blockBtn"), true)) return;
+  const r = await run(t("blocking"), () => api("/api/block", {}));
+  if (r) toast(t("blockedToast"));
+};
+
+$("btnUnblock").onclick = async () => {
+  if (!await dialog(t("unblockTitle"), t("unblockText"), t("unblockBtn"))) return;
+  const r = await run(t("unblocking"), () => api("/api/unblock", {}));
+  if (r) toast(t("unblockedToast"));
+};
+
+// ---- сповіщення / notifications
+function nPreview() { $("pvTitle").textContent = $("nTitle").value; $("pvText").textContent = $("nText").value; }
+function nRead() { return {enabled: $("nEnabled").checked, title: $("nTitle").value, text: $("nText").value}; }
+$("btnNotify").onclick = () => {
+  const n = S.notify; $("nEnabled").checked = n.enabled; $("nTitle").value = n.title; $("nText").value = n.text;
+  nPreview(); $("nBg").style.display = "flex"; $("nText").focus();
+};
+$("nTitle").oninput = $("nText").oninput = nPreview;
+$("nCancel").onclick = () => $("nBg").style.display = "none";
+$("nReset").onclick = () => { $("nTitle").value = S.notifyDefault.title; $("nText").value = S.notifyDefault.text; nPreview(); };
+$("nTest").onclick = async () => { const r = await run(t("sending"), () => api("/api/notify-test", nRead())); if (r) toast(t("nTestToast")); };
+$("nSave").onclick = async () => {
+  const r = await run(t("saving"), () => api("/api/notify-save", nRead()));
+  if (r) { $("nBg").style.display = "none"; toast(t("nSavedToast")); }
+};
+
+async function poll() {
+  if (!busy) {
+    try { render(await api("/api/state")); offline = 0; }
+    catch (e) { if (++offline === 3) toast(t("lost"), true); }
+  }
+  setTimeout(poll, 2000);
+}
+poll();
+</script>
+</body>
+</html>
