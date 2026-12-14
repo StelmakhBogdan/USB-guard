@@ -13,10 +13,10 @@ import (
 
 /*
 Запуск:
-  UsbGuard.exe            — відкрити інтерфейс (запитає права адміністратора)
-  UsbGuard.exe --block    — увімкнути блокування без інтерфейсу
-  UsbGuard.exe --unblock  — вимкнути блокування і прибрати політики
-  UsbGuard.exe --agent    — фоновий агент (його запускає Планувальник завдань)
+  USBGuard.exe                              — відкрити інтерфейс (UAC + пароль програми)
+  USBGuard.exe --block                      — увімкнути блокування без інтерфейсу
+  USBGuard.exe --unblock --password <пароль> — вимкнути блокування і прибрати політики
+  USBGuard.exe --agent                      — фоновий агент (його запускає Планувальник завдань)
 */
 
 func main() {
@@ -41,7 +41,7 @@ func main() {
 		runServer(port, args[2], true)
 	case "--block", "--unblock":
 		if !isAdmin() {
-			if err := runElevated(cmd); err != nil {
+			if err := runElevated(quoteArgs(args)); err != nil {
 				messageBox("Потрібні права адміністратора.", true)
 			}
 			return
@@ -49,9 +49,21 @@ func main() {
 		ensureDataDir()
 		if cmd == "--block" {
 			blockAll()
-		} else {
-			unblockAll()
+			return
 		}
+		pw := ""
+		for i := 1; i+1 < len(args); i++ {
+			if strings.EqualFold(args[i], "--password") {
+				pw = args[i+1]
+			}
+		}
+		if !verifyPassword(pw) {
+			logf("WARN", "Відмова в розблокуванні з командного рядка: невірний пароль")
+			event("WARN", EvLoginFailed, "Command-line unblock refused: wrong or missing password.")
+			messageBox("Невірний пароль.\nВикористання: USBGuard.exe --unblock --password <пароль>", true)
+			os.Exit(1)
+		}
+		unblockAll()
 	case "--dev": // лише для розробки (у Windows-збірці вимкнено)
 		if !devModeAllowed {
 			return
@@ -125,4 +137,12 @@ func waitPort(port int, timeout time.Duration) bool {
 		time.Sleep(300 * time.Millisecond)
 	}
 	return false
+}
+
+func quoteArgs(a []string) string {
+	q := make([]string, len(a))
+	for i, s := range a {
+		q[i] = `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	}
+	return strings.Join(q, " ")
 }

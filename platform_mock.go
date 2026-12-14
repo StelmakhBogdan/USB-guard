@@ -127,3 +127,51 @@ var mockLang = "uk"
 
 func getLang() string  { return mockLang }
 func setLang(l string) { mockLang = l }
+func gpoDir() string   { return filepath.Join(dataDir(), "GroupPolicy") }
+
+var mockCfg = map[string]interface{}{}
+
+func writeEvent(level string, id uint32, msg string) {
+	logMu.Lock()
+	mockEvents = append(mockEvents, fmt.Sprintf("%s %d %s", level, id, msg))
+	logMu.Unlock()
+}
+
+var mockEvents []string
+
+func getConfigString(n string) string {
+	mockMu.Lock()
+	defer mockMu.Unlock()
+	s, _ := mockCfg[n].(string)
+	return s
+}
+func setConfigString(n, v string) error { mockMu.Lock(); mockCfg[n] = v; mockMu.Unlock(); return nil }
+func getConfigDword(n string) uint32 {
+	mockMu.Lock()
+	defer mockMu.Unlock()
+	v, _ := mockCfg[n].(uint32)
+	return v
+}
+func setConfigDword(n string, v uint32) error {
+	mockMu.Lock()
+	mockCfg[n] = v
+	mockMu.Unlock()
+	return nil
+}
+func gpupdateAsync() {}
+
+var mockSecret string
+
+func getSecret() string        { mockMu.Lock(); defer mockMu.Unlock(); return mockSecret }
+func setSecret(v string) error { mockMu.Lock(); mockSecret = v; mockMu.Unlock(); return nil }
+
+func removeAllConfig() []string {
+	os.RemoveAll(dataDir())
+	mockMu.Lock()
+	mockCfg = map[string]interface{}{}
+	mockSecret = ""
+	mockNotify = defaultNotify()
+	mockLang = "uk"
+	mockMu.Unlock()
+	return nil
+}

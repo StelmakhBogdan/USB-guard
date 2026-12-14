@@ -1,7 +1,7 @@
 // Збірка USB Guard без сторонніх npm-пакетів.
-//   node scripts/build.mjs            -> dist/UsbGuard.exe (Windows x64)
+//   node scripts/build.mjs            -> dist/USBGuard.exe (Windows x64)
 //   node scripts/build.mjs --res      -> перегенерувати rsrc_windows_amd64.syso (іконка, маніфест, версія)
-//   node scripts/build.mjs --package  -> зібрати exe + dist/UsbGuard-<версія>-portable.zip
+//   node scripts/build.mjs --package  -> зібрати exe + dist/USBGuard-<версія>-portable.zip
 //   node scripts/build.mjs --vet      -> go vet для всіх варіантів збірки
 //   node scripts/build.mjs --clean    -> видалити dist/
 import { spawnSync } from "node:child_process";
@@ -60,7 +60,7 @@ function buildRes() {
 
 function buildExe() {
   fs.mkdirSync(dist, { recursive: true });
-  const out = path.join(dist, "UsbGuard.exe");
+  const out = path.join(dist, "USBGuard.exe");
   run("go", ["build", "-trimpath", "-ldflags", `-H windowsgui -s -w -X main.AppVersion=${version}`, "-o", out, "."],
     { GOOS: "windows", GOARCH: "amd64", CGO_ENABLED: "0" });
   console.log(`\nГотово: ${path.relative(root, out)} (v${version})`);
@@ -76,19 +76,19 @@ function vet() {
 }
 
 function packageZip(exe) {
-  const name = `UsbGuard-${version}-portable`;
-  const stage = path.join(dist, "UsbGuard");
+  const name = `USBGuard-${version}-portable`;
+  const stage = path.join(dist, "USBGuard");
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  fs.copyFileSync(exe, path.join(stage, "UsbGuard.exe"));
+  fs.copyFileSync(exe, path.join(stage, "USBGuard.exe"));
   fs.copyFileSync(path.join(root, "docs", "USER_GUIDE_uk.txt"), path.join(stage, "README.txt"));
   fs.copyFileSync(path.join(root, "examples", "whitelist_example.txt"), path.join(stage, "whitelist_example.txt"));
   const zip = path.join(dist, `${name}.zip`);
   fs.rmSync(zip, { force: true });
   // Windows 10/11: вбудований tar.exe вміє створювати zip; Linux/macOS: утиліта zip
   const r = process.platform === "win32"
-    ? spawnSync("tar", ["-a", "-c", "-f", zip, "UsbGuard"], { cwd: dist, stdio: "inherit" })
-    : spawnSync("zip", ["-qr", zip, "UsbGuard"], { cwd: dist, stdio: "inherit" });
+    ? spawnSync("tar", ["-a", "-c", "-f", zip, "USBGuard"], { cwd: dist, stdio: "inherit" })
+    : spawnSync("zip", ["-qr", zip, "USBGuard"], { cwd: dist, stdio: "inherit" });
   if (r.status !== 0) {
     console.error("Не вдалося створити zip-архів");
     process.exit(1);

@@ -3,7 +3,7 @@
 package main
 
 // Сповіщення Windows (toast) у сеансі користувача.
-// Агент працює від SYSTEM у сеансі 0, тому запускає «UsbGuard.exe --notify» в кожному
+// Агент працює від SYSTEM у сеансі 0, тому запускає «USBGuard.exe --notify» в кожному
 // активному сеансі користувача (WTSQueryUserToken + CreateProcessAsUser).
 
 import (
@@ -25,7 +25,7 @@ var toastPNG []byte
 
 const (
 	hkcu       = 0x80000001
-	toastAUMID = "UsbGuard.Notify"
+	toastAUMID = "USBGuard.Notify"
 )
 
 var (
@@ -131,7 +131,7 @@ func runNotify(payload string) {
 	if json.Unmarshal(b, &p) != nil {
 		return
 	}
-	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "UsbGuard")
+	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "USBGuard")
 	os.MkdirAll(dir, 0755)
 	icon := filepath.Join(dir, "toast.png")
 	if st, err := os.Stat(icon); err != nil || st.Size() != int64(len(toastPNG)) {
@@ -141,7 +141,7 @@ func runNotify(payload string) {
 	var hk uintptr
 	if r, _, _ := pRegCreateKeyEx.Call(hkcu, up(u16(`Software\Classes\AppUserModelId\`+toastAUMID)), 0, 0, 0,
 		keyAllAccess, 0, uintptr(unsafe.Pointer(&hk)), 0); r == 0 {
-		regSetString(hk, "DisplayName", AppName)
+		regSetString(hk, "DisplayName", "USBGuard")
 		regSetString(hk, "IconUri", icon)
 		regSetString(hk, "IconBackgroundColor", "FF0E2040")
 		regClose(hk)

@@ -1,6 +1,6 @@
 {
   "name": "usb-guard",
-  "version": "2.2.0",
+  "version": "3.1.0",
   "description": "USB Guard — блокування USB-флешок і зовнішніх дисків на Windows 10/11 за білим списком серійних номерів",
   "private": true,
   "license": "UNLICENSED",

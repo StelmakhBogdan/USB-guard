@@ -22,9 +22,11 @@ import (
 var AppVersion = "dev"
 
 const (
-	AppName  = "USB Guard"
-	DenyID   = `USB\Class_08` // USB Mass Storage (і BOT-флешки, і UAS-SSD)
-	TaskName = "UsbGuardAgent"
+	AppName        = "USB Guard"
+	DenyID         = `USB\Class_08`       // USB Mass Storage (і BOT-флешки, і UAS-SSD)
+	TaskName       = `\USBGuard\USBGuard` // Планувальник завдань: папка USBGuard, задача USBGuard
+	LegacyTaskName = "UsbGuardAgent"      // назва у версіях 2.x (видаляється при оновленні)
+	ExeName        = "USBGuard.exe"
 )
 
 // ---------------------------------------------------------------- пристрої
@@ -59,6 +61,42 @@ func (d *UsbDevice) AllowIDs() []string {
 		ids = append(ids, d.ParentID)
 	}
 	return ids
+}
+
+// DescribeEN — опис англійською для Windows Event Log.
+func (d *UsbDevice) DescribeEN() string {
+	m, s := d.Model, d.Serial
+	if m == "" {
+		m = "Unknown device"
+	}
+	if s == "" {
+		s = "none"
+	}
+	return fmt.Sprintf("%s (S/N: %s, VID:PID %s, Instance ID: %s)", m, s, d.VidPid, d.InstanceID)
+}
+
+// ID подій у Windows Event Log (джерело USBGuard, журнал Application).
+const (
+	EvAgent         = 100
+	EvBlockOn       = 101
+	EvBlockOff      = 102
+	EvUninstall     = 103
+	EvBlocked       = 110
+	EvPlugged       = 111
+	EvAllowed       = 112
+	EvWhitelistAdd  = 120
+	EvWhitelistDel  = 121
+	EvImport        = 122
+	EvNotifyChanged = 130
+	EvPassword      = 131
+	EvLogin         = 140
+	EvTamper        = 200
+	EvLoginFailed   = 201
+	EvError         = 300
+)
+
+func event(level string, id uint32, format string, a ...interface{}) {
+	writeEvent(level, id, fmt.Sprintf(format, a...))
 }
 
 func (d *UsbDevice) Describe() string {
@@ -448,10 +486,37 @@ func enforce() int {
 		ids = append(ids, v)
 	}
 	sort.Slice(ids, func(i, j int) bool { return strings.ToUpper(ids[i]) < strings.ToUpper(ids[j]) })
+	// Самовідновлення: політику (реєстр або локальну GPO) хтось прибрав, а блокування увімкнене.
+	if getConfigDword("PolicyApplied") == 1 {
+		regOK, gpoOK := policyActive(), localGPOActive()
+		if !regOK || !gpoOK {
+			// gpupdate на мить очищає списки (**delvals.) — перевіряємо ще раз, щоб не було хибної тривоги
+			time.Sleep(1500 * time.Millisecond)
+			regOK, gpoOK = policyActive(), localGPOActive()
+		}
+		if !regOK || !gpoOK {
+			where := []string{}
+			if !regOK {
+				where = append(where, "registry")
+			}
+			if !gpoOK {
+				where = append(where, "Local Group Policy")
+			}
+			logf("WARN", "Втручання: політику блокування видалено (%s) — відновлено", strings.Join(where, ", "))
+			event("WARN", EvTamper, "Tamper detected: the USB blocking policy was removed from %s. The policy has been restored.",
+				strings.Join(where, " and "))
+		}
+	}
 	if err := applyPolicy(ids); err != nil {
 		logf("ERROR", "Не вдалося записати політику: %v", err)
+		event("ERROR", EvError, "Failed to write the USB blocking policy: %v", err)
 		return 0
 	}
+	if _, err := writeLocalGPO(true, ids); err != nil {
+		logf("ERROR", "Не вдалося записати локальну групову політику: %v", err)
+		event("ERROR", EvError, "Failed to write Local Group Policy (Registry.pol): %v", err)
+	}
+	setConfigDword("PolicyApplied", 1)
 
 	changed := 0
 	var blocked []*UsbDevice
@@ -480,6 +545,7 @@ func enforce() int {
 			}
 			if uninstallDevice(d.InstanceID) {
 				logf("INFO", "Заблоковано: %s", d.Describe())
+				event("INFO", EvBlocked, "USB storage device blocked: %s", d.DescribeEN())
 				changed++
 				blocked = append(blocked, d)
 			} else {
@@ -491,6 +557,7 @@ func enforce() int {
 				reinstallAttempts[uid]++
 				if uninstallDevice(d.InstanceID) {
 					logf("INFO", "Дозволено, вмикаю: %s", d.Describe())
+					event("INFO", EvAllowed, "Whitelisted USB storage device allowed: %s", d.DescribeEN())
 					changed++
 				}
 			}
@@ -500,6 +567,7 @@ func enforce() int {
 			// щойно вставлений носій, якому політика не дала встановитися
 			if prevPresent != nil && !prevPresent[uid] {
 				logf("INFO", "Спроба підключити заблокований носій: %s", d.Describe())
+				event("WARN", EvPlugged, "Blocked USB storage device was plugged in: %s", d.DescribeEN())
 				blocked = append(blocked, d)
 			}
 		}
@@ -605,13 +673,19 @@ func blockAll() {
 		logf("ERROR", "Фоновий агент не встановлено: %v", err)
 	}
 	n := enforce()
+	gpupdateAsync()
 	logf("INFO", "Блокування УВІМКНЕНО (відключено носіїв: %d)", n)
+	event("INFO", EvBlockOn, "USB blocking enabled. Whitelist entries: %d. Drives disconnected: %d.", len(loadWhitelist()), n)
 }
 
 func unblockAll() {
 	enforceMu.Lock()
 	setEnabled(false)
+	setConfigDword("PolicyApplied", 0)
 	removePolicy()
+	if _, err := writeLocalGPO(false, nil); err != nil {
+		logf("ERROR", "Не вдалося оновити локальну групову політику: %v", err)
+	}
 	n := 0
 	for _, d := range enumerateUsbStorage(true, true) {
 		if !d.Working && uninstallDevice(d.InstanceID) {
@@ -625,7 +699,9 @@ func unblockAll() {
 	blockHistory = map[string][]time.Time{}
 	enforceMu.Unlock()
 	removeAgent()
+	gpupdateAsync()
 	logf("INFO", "Блокування ВИМКНЕНО, політики прибрано.")
+	event("WARN", EvBlockOff, "USB blocking disabled by an administrator. Policies and the scheduled task were removed.")
 }
 
 // ---------------------------------------------------------------- агент
@@ -636,6 +712,7 @@ func runAgent() {
 	}
 	ensureDataDir()
 	logf("INFO", "Агент запущено (PID %d)", os.Getpid())
+	event("INFO", EvAgent, "USBGuard agent started (PID %d).", os.Getpid())
 	last := ""
 	tick := 0
 	for {
@@ -668,6 +745,16 @@ func quickSignature() string {
 	if st, err := os.Stat(whitelistPath()); err == nil {
 		fmt.Fprintf(&b, "wl:%d:%d;", st.ModTime().UnixNano(), st.Size())
 	}
-	fmt.Fprintf(&b, "en:%v", getEnabled())
+	fmt.Fprintf(&b, "en:%v;pol:%v;gpo:%v", getEnabled(), policyActive(), localGPOActive())
 	return b.String()
+}
+
+// uninstallAll відкочує все, що встановила програма: блокування, локальну GPO, задачу,
+// агента, налаштування, білий список, журнал, пароль, джерело подій.
+func uninstallAll() []string {
+	unblockAll()
+	logf("WARN", "Усі налаштування програми видаляються з цього ПК")
+	event("WARN", EvUninstall, "USBGuard was completely removed from this computer by an administrator: "+
+		"blocking policies, Local Group Policy entries, scheduled task, agent, settings, whitelist and password.")
+	return removeAllConfig()
 }

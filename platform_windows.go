@@ -546,7 +546,7 @@ func dataDir() string {
 	if pd == "" {
 		pd = `C:\ProgramData`
 	}
-	return filepath.Join(pd, "UsbGuard")
+	return filepath.Join(pd, "USBGuard")
 }
 
 func installDir() string {
@@ -554,7 +554,7 @@ func installDir() string {
 	if pf == "" {
 		pf = os.Getenv("ProgramFiles")
 	}
-	return filepath.Join(pf, "UsbGuard")
+	return filepath.Join(pf, "USBGuard")
 }
 
 func ensureDataDir() {
@@ -675,10 +675,11 @@ func copyFile(src, dst string) error {
 func installAgent() error {
 	src, _ := os.Executable()
 	dir := installDir()
-	target := filepath.Join(dir, "UsbGuard.exe")
+	target := filepath.Join(dir, ExeName)
 	if !strings.EqualFold(filepath.Clean(src), filepath.Clean(target)) {
 		os.MkdirAll(dir, 0755)
 		hiddenCmd("schtasks", "/End", "/TN", TaskName).Run()
+		hiddenCmd("schtasks", "/End", "/TN", LegacyTaskName).Run()
 		var err error
 		for i := 0; i < 20; i++ {
 			if err = copyFile(src, target); err == nil {
@@ -692,8 +693,18 @@ func installAgent() error {
 	}
 	x := `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>USB Guard: контроль USB-накопичувачів за білим списком</Description></RegistrationInfo>
-  <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
+  <RegistrationInfo>
+    <Author>USBGuard</Author>
+    <Description>USBGuard agent: enforces the USB storage whitelist (Device Installation Restrictions). Starts at boot as SYSTEM and is restarted every 5 minutes if stopped. Can only be changed by an administrator.</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <BootTrigger><Enabled>true</Enabled></BootTrigger>
+    <TimeTrigger>
+      <Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
+      <StartBoundary>2020-01-01T00:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>
+  </Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
@@ -705,7 +716,7 @@ func installAgent() error {
     <Enabled>true</Enabled>
     <Hidden>false</Hidden>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>7</Priority>
+    <Priority>5</Priority>
     <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>
   </Settings>
   <Actions Context="Author"><Exec><Command>` + xmlEscape(target) + `</Command><Arguments>--agent</Arguments></Exec></Actions>
@@ -723,14 +734,20 @@ func installAgent() error {
 	if out, err := hiddenCmd("schtasks", "/Create", "/TN", TaskName, "/XML", tmp, "/F").CombinedOutput(); err != nil {
 		return errors.New("schtasks: " + strings.TrimSpace(string(out)))
 	}
+	hiddenCmd("schtasks", "/Delete", "/TN", LegacyTaskName, "/F").Run() // задача з версій 2.x
+	if old := filepath.Join(dir, "UsbGuard.exe"); !strings.EqualFold(old, target) {
+		os.Remove(old)
+	}
 	hiddenCmd("schtasks", "/Run", "/TN", TaskName).Run()
-	logf("INFO", "Фоновий агент встановлено: %s", target)
+	logf("INFO", "Фоновий агент встановлено: %s (задача %s)", target, TaskName)
 	return nil
 }
 
 func removeAgent() {
-	hiddenCmd("schtasks", "/End", "/TN", TaskName).Run()
-	hiddenCmd("schtasks", "/Delete", "/TN", TaskName, "/F").Run()
+	for _, t := range []string{TaskName, LegacyTaskName} {
+		hiddenCmd("schtasks", "/End", "/TN", t).Run()
+		hiddenCmd("schtasks", "/Delete", "/TN", t, "/F").Run()
+	}
 }
 
 func xmlEscape(s string) string {
@@ -747,7 +764,7 @@ func openUI(url string) {
 				filepath.Join(p, `Google\Chrome\Application\chrome.exe`))
 		}
 	}
-	prof := filepath.Join(os.TempDir(), "UsbGuardUI")
+	prof := filepath.Join(os.TempDir(), "USBGuardUI")
 	for _, c := range cands {
 		if _, err := os.Stat(c); err == nil {
 			cmd := exec.Command(c, "--app="+url, "--user-data-dir="+prof, "--no-first-run",
@@ -761,3 +778,12 @@ func openUI(url string) {
 }
 
 const devModeAllowed = false
+
+// gpoDir — папка локальної групової політики (C:\Windows\System32\GroupPolicy).
+func gpoDir() string {
+	root := os.Getenv("SystemRoot")
+	if root == "" {
+		root = `C:\Windows`
+	}
+	return filepath.Join(root, "System32", "GroupPolicy")
+}

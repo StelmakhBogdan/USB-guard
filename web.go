@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/subtle"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
@@ -65,6 +66,7 @@ type uiState struct {
 	ExeDrive     string         `json:"exeDrive"`
 	AppVersion   string         `json:"appVersion"`
 	Lang         string         `json:"lang"`
+	PwDefault    bool           `json:"pwDefault"`
 	Notify       NotifySettings `json:"notify"`
 	NotifyDef    NotifySettings `json:"notifyDefault"`
 	Log          []string       `json:"log"`
@@ -78,6 +80,9 @@ type server struct {
 	all         []*UsbDevice
 	lastPing    atomic.Int64
 	refreshNow  chan struct{}
+	sessMu      sync.Mutex
+	session     string // видається після правильного пароля
+	guard       loginGuard
 }
 
 func stateText(d *UsbDevice) string {
@@ -100,7 +105,7 @@ func (s *server) rebuild() {
 
 	st := uiState{Enabled: getEnabled(), PolicyActive: policyActive(), Agent: agentStatus(),
 		ExePath: exe, ExeDrive: drive, AppVersion: AppVersion,
-		Lang: getLang(), Notify: getNotify(), NotifyDef: defaultNotify(), Devices: []devView{}, Whitelist: []wlView{}}
+		Lang: getLang(), PwDefault: passwordIsDefault(), Notify: getNotify(), NotifyDef: defaultNotify(), Devices: []devView{}, Whitelist: []wlView{}}
 	for _, d := range devs {
 		if whitelistMatches(wl, d) {
 			continue
@@ -167,7 +172,12 @@ func runServer(port int, token string, autoExit bool) {
 	mux.HandleFunc("/api/export", s.api(s.handleExport))
 	mux.HandleFunc("/api/block", s.api(s.handleBlock))
 	mux.HandleFunc("/api/unblock", s.api(s.handleUnblock))
-	mux.HandleFunc("/api/lang", s.api(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/hello", s.apiPublic(s.handleHello))
+	mux.HandleFunc("/api/login", s.apiPublic(s.handleLogin))
+	mux.HandleFunc("/api/logout", s.api(s.handleLogout))
+	mux.HandleFunc("/api/password", s.api(s.handlePassword))
+	mux.HandleFunc("/api/uninstall", s.api(s.handleUninstall))
+	mux.HandleFunc("/api/lang", s.apiPublic(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Lang string `json:"lang"`
 		}
@@ -222,9 +232,25 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Write(pageHTML())
 }
 
+// api — потрібні токен вікна і сесія (тобто введений пароль).
 func (s *server) api(h http.HandlerFunc) http.HandlerFunc {
+	return s.apiPublic(func(w http.ResponseWriter, r *http.Request) {
+		s.sessMu.Lock()
+		sess := s.session
+		s.sessMu.Unlock()
+		got := r.Header.Get("X-Session")
+		if sess == "" || subtle.ConstantTimeCompare([]byte(got), []byte(sess)) != 1 {
+			http.Error(w, "E_AUTH", http.StatusUnauthorized)
+			return
+		}
+		h(w, r)
+	})
+}
+
+// apiPublic — лише токен вікна (екран входу, мова).
+func (s *server) apiPublic(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.hostOK(r) || r.Header.Get("X-Token") != s.token {
+		if !s.hostOK(r) || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(s.token)) != 1 {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
@@ -254,6 +280,7 @@ func (s *server) snapshot() uiState {
 	st := s.state
 	s.mu.Unlock()
 	st.Log = logTail(80)
+	st.PwDefault = passwordIsDefault()
 	return st
 }
 
@@ -298,6 +325,7 @@ func (s *server) handleAdd(w http.ResponseWriter, r *http.Request) {
 				wl = append(wl, Entry{Value: d.Key(), Comment: d.Model, Added: nowStamp()})
 				have[strings.ToUpper(d.Key())] = true
 				logf("INFO", "Додано в білий список: %s", d.Describe())
+				event("INFO", EvWhitelistAdd, "Added to whitelist: %s", d.DescribeEN())
 			}
 		}
 	}
@@ -341,6 +369,7 @@ func (s *server) handleAddManual(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logf("INFO", "Додано вручну: %s", v)
+	event("INFO", EvWhitelistAdd, "Added to whitelist manually: %s", v)
 	s.afterChange(w, nil)
 }
 
@@ -362,6 +391,7 @@ func (s *server) handleRemove(w http.ResponseWriter, r *http.Request) {
 	for _, e := range loadWhitelist() {
 		if drop[strings.ToUpper(e.Value)] {
 			logf("INFO", "Видалено з білого списку: %s %s", e.Value, e.Comment)
+			event("INFO", EvWhitelistDel, "Removed from whitelist: %s (%s)", e.Value, e.Comment)
 			continue
 		}
 		keep = append(keep, e)
@@ -413,6 +443,7 @@ func (s *server) handleImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logf("INFO", "Імпорт %s: додано %d, дублікатів %d", req.Name, added, len(items)-added)
+	event("INFO", EvImport, "Whitelist imported from %s: %d added, %d duplicates skipped.", req.Name, added, len(items)-added)
 	s.afterChange(w, map[string]interface{}{"added": added, "duplicates": len(items) - added})
 }
 
@@ -472,6 +503,7 @@ func (s *server) handleNotifySave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logf("INFO", "Налаштування сповіщень збережено (увімкнено: %v)", ns.Enabled)
+	event("INFO", EvNotifyChanged, "User notification settings changed (enabled: %v). Title: %s", ns.Enabled, ns.Title)
 	s.rebuild()
 	writeJSON(w, s.snapshot())
 }
@@ -491,4 +523,82 @@ func (s *server) handleNotifyTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
+}
+
+// ---------------------------------------------------------------- вхід за паролем
+
+func (s *server) handleHello(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, map[string]interface{}{"lang": getLang(), "appVersion": AppVersion})
+}
+
+func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Password string `json:"password"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	if err := s.guard.check(req.Password); err != nil {
+		if err == ErrBadPassword {
+			logf("WARN", "Невдала спроба входу в програму")
+			event("WARN", EvLoginFailed, "Failed USBGuard console login attempt (wrong password).")
+		}
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	sess := randToken()
+	s.sessMu.Lock()
+	s.session = sess
+	s.sessMu.Unlock()
+	logf("INFO", "Вхід у програму виконано")
+	event("INFO", EvLogin, "USBGuard console opened by an administrator.")
+	writeJSON(w, map[string]interface{}{"session": sess, "defaultPassword": passwordIsDefault()})
+}
+
+func (s *server) handleLogout(w http.ResponseWriter, r *http.Request) {
+	s.sessMu.Lock()
+	s.session = ""
+	s.sessMu.Unlock()
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *server) handlePassword(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Current string `json:"current"`
+		New     string `json:"new"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	if err := s.guard.check(req.Current); err != nil {
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	}
+	if err := setPassword(req.New); err != nil {
+		code := 500
+		if err == ErrWeakPw {
+			code = 400
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	logf("INFO", "Пароль програми змінено")
+	event("INFO", EvPassword, "USBGuard console password changed.")
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *server) handleUninstall(w http.ResponseWriter, r *http.Request) {
+	s.opMu.Lock()
+	errs := uninstallAll()
+	s.sessMu.Lock()
+	s.session = ""
+	s.sessMu.Unlock()
+	if errs == nil {
+		errs = []string{}
+	}
+	writeJSON(w, map[string]interface{}{"ok": true, "errors": errs})
+	// сервер завершується; opMu не відпускаємо, щоб нічого не встигло записатися знову
+	go func() { time.Sleep(1500 * time.Millisecond); os.Exit(0) }()
 }

@@ -38,11 +38,17 @@ button.add{color:var(--blue);border-color:#bfd2fb;background:#f2f6ff;font-weight
 button.add:hover{background:#e4edff}
 button.del{color:var(--red);border-color:#f3c4c4;background:#fff6f6;font-weight:600;padding:4px 11px}
 button.del:hover{background:#fdecec}
-.lang{display:flex;gap:4px;padding:3px;border:1px solid #33445e;border-radius:9px;margin-left:4px}
-.lang button{background:transparent;border:2px solid transparent;padding:3px 5px;border-radius:6px;line-height:0;opacity:.55}
-.lang button:hover{background:#1a2a42;opacity:.9}
-.lang button.on{border-color:#e8b430;opacity:1;background:#1a2a42}
-.lang svg{width:26px;height:17px;border-radius:2px;display:block}
+.lang{position:relative;margin-left:4px}
+.lang-btn{display:flex;align-items:center;gap:9px;padding:7px 10px 7px 11px;border:1px solid #33445e;border-radius:8px;background:#14243a;cursor:pointer}
+.lang-btn:hover{border-color:#4a5f80;background:#1a2a42}
+.lang-btn:focus-visible,.lang-btn[aria-expanded=true]{outline:none;border-color:#e8b430;box-shadow:0 0 0 3px #e8b43033}
+.lang-btn .chev{width:7px;height:7px;margin-top:-4px;border-right:2px solid #93a4bd;border-bottom:2px solid #93a4bd;transform:rotate(45deg);transition:transform .15s}
+.lang-btn[aria-expanded=true] .chev{transform:rotate(-135deg);margin-top:4px}
+.lang svg{width:26px;height:17px;border-radius:2px;display:block;box-shadow:0 0 0 1px #ffffff22}
+.lang-list{position:absolute;right:0;top:calc(100% + 6px);margin:0;padding:5px;list-style:none;background:#14243a;border:1px solid #33445e;border-radius:9px;box-shadow:0 12px 30px #0006;z-index:40;min-width:100%}
+.lang-list li{display:flex;justify-content:center;padding:7px 10px;border-radius:6px;cursor:pointer;outline:none}
+.lang-list li:hover,.lang-list li.active{background:#22365a}
+.lang-list li[aria-selected=true]{box-shadow:inset 0 0 0 2px #e8b430}
 main{flex:1;display:grid;grid-template-rows:1fr 1fr auto;gap:14px;padding:16px 22px 16px;min-height:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 1px 2px #0f1b2d0a}
 .card h2{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
@@ -76,12 +82,51 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
 .modal .btns{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px}
 .form label{display:block;font-weight:600;font-size:13px;margin:0 0 12px}
 .form label.row{display:flex;align-items:center;gap:8px;font-weight:500}
-.form input[type=text],.form textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:7px;outline:none;resize:vertical}
+.form input[type=text],.form input[type=password],.form textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:7px;outline:none;resize:vertical}
 .form textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
 .preview{background:#202020;color:#fff;border-radius:8px;padding:10px 14px 12px;margin-top:4px;font-size:13px;box-shadow:0 6px 20px #0003}
 .pv-head{display:flex;align-items:center;gap:7px;color:#ccc;font-size:12px;margin-bottom:8px}
 .pv-body{display:flex;gap:12px;align-items:flex-start}
 .pv-title{font-weight:600;margin-bottom:2px}.pv-text{color:#ddd;white-space:pre-wrap}.pv-dev{color:#aaa;font-size:12px;margin-top:6px}
+body.locked main,body.locked .need-auth,body.locked #pwWarn{display:none!important}
+body:not(.locked) #login{display:none}
+#done{display:none;flex:1;align-items:center;justify-content:center;padding:30px;background:radial-gradient(ellipse at top,#1a2c48 0%,#0f1b2d 60%)}
+body.done #done{display:flex}
+body.done main,body.done #login,body.done #pwWarn,body.done .need-auth,body.done .lang{display:none!important}
+#done .login-card p{margin-bottom:4px}
+#login{flex:1;display:flex;align-items:center;justify-content:center;padding:30px;background:radial-gradient(ellipse at top,#1a2c48 0%,#0f1b2d 60%)}
+.login-card{width:min(380px,92vw);background:#fff;border-radius:16px;padding:34px 30px 26px;box-shadow:0 24px 60px #0007;text-align:center}
+.login-card img{width:88px;height:88px;margin-bottom:8px}
+.login-card h1{margin:0 0 4px;font-size:22px}
+.login-card p{margin:0 0 20px;color:var(--muted)}
+.login-card input{width:100%;font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:9px;outline:none;margin-bottom:12px}
+.login-card input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
+.login-card button{width:100%;padding:11px;font-size:15px}
+.login-err{min-height:20px;margin-top:10px;color:var(--red);font-size:13px;font-weight:600}
+.login-ver{margin-top:14px;color:#94a3b8;font-size:12px}
+#pwWarn{display:none;align-items:center;gap:12px;margin:12px 22px 0;padding:9px 14px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-weight:600;border:1px solid #f6d79b}
+#pwWarn button{margin-left:auto;padding:5px 12px}
+header{gap:10px;padding:12px 18px}
+header>*{flex-shrink:0}
+header .spacer{flex-shrink:1}
+.logo,.logo div{white-space:nowrap}
+header button{padding:7px 11px;font-size:13px}
+header button.lock,header button.unlock{padding:8px 13px}
+.agent{white-space:nowrap}
+@media (max-width:1450px){header .agent{display:none}}
+.settings{position:relative}
+.gear-btn{display:flex;align-items:center;justify-content:center;width:38px;height:36px;padding:0;border:1px solid #33445e;border-radius:8px;background:#14243a;color:#cbd5e1}
+.gear-btn:hover{background:#1a2a42;border-color:#4a5f80;color:#fff}
+.gear-btn svg{width:20px;height:20px;transition:transform .3s}
+.gear-btn[aria-expanded=true]{border-color:#e8b430;box-shadow:0 0 0 3px #e8b43033;color:#fff}
+.gear-btn[aria-expanded=true] svg{transform:rotate(60deg)}
+.menu{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px #0f1b2d40;z-index:45}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:14px;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:#f1f5fb;outline:none}
+.menu .mi-ico{width:20px;text-align:center}
+.menu .mi-danger{color:var(--red)}
+.menu .mi-danger:hover,.menu .mi-danger:focus-visible{background:#fdecec}
+.menu-sep{height:1px;background:var(--line);margin:5px 4px}
 .busy{position:fixed;inset:0;background:#ffffff99;display:none;align-items:center;justify-content:center;z-index:60;font-weight:600;gap:12px}
 .spin{width:22px;height:22px;border:3px solid #c7d2fe;border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -90,23 +135,62 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
 .toast.err{background:#7f1d1d}
 </style>
 </head>
-<body>
+<body class="locked">
 <header>
   <div class="logo">
     <img src="data:image/png;base64,__ICON__" width="34" height="34" alt="">
-    <div>USB Guard <small id="ver"></small></div>
+    <div>USBGuard <small id="ver"></small></div>
   </div>
-  <div id="status" class="status off"><span class="dot"></span><span id="statusText">…</span></div>
-  <span id="agent" class="agent"></span>
+  <div id="status" class="need-auth status off"><span class="dot"></span><span id="statusText">…</span></div>
+  <span id="agent" class="need-auth agent"></span>
   <div class="spacer"></div>
-  <button id="btnNotify" class="ghost-light" data-i18n="btnNotify"></button>
-  <button id="btnBlock" class="lock"></button>
-  <button id="btnUnblock" class="unlock" data-i18n="btnUnblock"></button>
-  <div class="lang" role="group">
-    <button data-lang="uk" title="Українська"><svg viewBox="0 0 3 2"><rect width="3" height="1" fill="#0057B7"/><rect y="1" width="3" height="1" fill="#FFD700"/></svg></button>
-    <button data-lang="en" title="English"><svg viewBox="0 0 60 30"><clipPath id="fs"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="ft"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fs)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ft)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg></button>
+  <button id="btnNotify" class="need-auth ghost-light" data-i18n="btnNotify"></button>
+  <button id="btnBlock" class="need-auth lock"></button>
+  <button id="btnUnblock" class="need-auth unlock" data-i18n="btnUnblock"></button>
+  <div class="lang" id="lang">
+    <button class="lang-btn" id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList">
+      <span id="langFlag"></span><span class="chev"></span>
+    </button>
+    <ul class="lang-list" id="langList" role="listbox" hidden>
+      <li role="option" data-lang="uk" title="Українська" aria-label="Українська"></li>
+      <li role="option" data-lang="en" title="English" aria-label="English"></li>
+    </ul>
+  </div>
+  <div class="settings need-auth" id="settings">
+    <button class="gear-btn" id="gearBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="gearMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .05-.94 7.4 7.4 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54a7 7 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0-.05.94c0 .32.02.63.05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.05.7 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54a7 7 0 0 0 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+    </button>
+    <div class="menu" id="gearMenu" role="menu" hidden>
+      <button type="button" role="menuitem" id="miPw"><span class="mi-ico">🔑</span><span data-i18n="miPw"></span></button>
+      <button type="button" role="menuitem" id="miUninstall" class="mi-danger"><span class="mi-ico">🗑</span><span data-i18n="miUninstall"></span></button>
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" role="menuitem" id="miLogout" class="mi-danger"><span class="mi-ico"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></span><span data-i18n="logout"></span></button>
+    </div>
   </div>
 </header>
+
+<section id="login">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <img src="data:image/png;base64,__ICON__" alt="">
+    <h1>USBGuard</h1>
+    <p data-i18n="loginHint"></p>
+    <input type="password" id="loginPw" data-i18n-ph="loginPh" autocomplete="current-password" required>
+    <button type="submit" class="primary" id="loginBtn" data-i18n="loginBtn"></button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-ver" id="loginVer"></div>
+  </form>
+</section>
+
+<section id="done">
+  <div class="login-card">
+    <img src="data:image/png;base64,__ICON__" alt="">
+    <h1 data-i18n="doneTitle"></h1>
+    <p data-i18n="doneText"></p>
+    <div class="login-err" id="doneErr" style="text-align:left;white-space:pre-wrap"></div>
+  </div>
+</section>
+
+<div id="pwWarn"><span data-i18n="pwWarn"></span><button id="pwWarnBtn" data-i18n="pwChange"></button></div>
 
 <main>
   <section class="card">
@@ -173,6 +257,16 @@ input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb22}
   </div>
 </div></div>
 
+<div class="modal-bg" id="pBg"><div class="modal" style="width:min(420px,92vw)">
+  <h3 data-i18n="pHead"></h3>
+  <form class="body form" id="pForm" autocomplete="off">
+    <label><span data-i18n="pCur"></span><input type="password" id="pCur" autocomplete="current-password"></label>
+    <label><span data-i18n="pNew"></span><input type="password" id="pNew" autocomplete="new-password"></label>
+    <label><span data-i18n="pNew2"></span><input type="password" id="pNew2" autocomplete="new-password"></label>
+    <p class="muted" style="margin:0" data-i18n="pHint"></p>
+  </form>
+  <div class="btns"><button id="pCancel" data-i18n="cancel"></button><button id="pSave" class="primary" data-i18n="nSave"></button></div>
+</div></div>
 <div class="busy" id="busy"><div class="spin"></div><span id="busyText"></span></div>
 <div class="toast" id="toast"></div>
 
@@ -217,7 +311,19 @@ uk: {
   nTestToast: "Тестове сповіщення надіслано — перевірте правий нижній кут екрана", nSavedToast: "Налаштування сповіщень збережено",
   E_BAD_SERIAL: "Некоректний серійний номер", E_DUPLICATE: "Такий запис уже є в білому списку", E_BAD_FILE: "Некоректний файл",
   E_NOTIFY_EMPTY: "Заголовок і текст сповіщення не можуть бути порожніми", E_NOTIFY_LONG: "Задовгий текст (заголовок до 120, повідомлення до 600 символів)",
-  E_NO_SESSIONS: "Немає активних сеансів користувачів"
+  E_NO_SESSIONS: "Немає активних сеансів користувачів",
+  loginHint: "Введіть пароль програми", loginPh: "Пароль", loginBtn: "Увійти", logout: "Вийти",
+  E_BAD_PASSWORD: "Невірний пароль", E_LOCKED: "Забагато невдалих спроб. Зачекайте хвилину.", E_AUTH: "Сеанс завершено — увійдіть знову",
+  E_WEAK_PASSWORD: "Пароль має містити щонайменше 6 символів",
+  miPw: "Змінити пароль", gear: "Налаштування", miUninstall: "Видалити всі налаштування",
+  unTitle: "Видалити всі налаштування USBGuard?",
+  unText: "Ви впевнені, що хочете видалити з цього комп'ютера все, що встановила програма?\n\nБуде відкочено:\n• політики блокування USB (реєстр і локальна групова політика)\n• задачу USBGuard у Планувальнику завдань і фоновий агент\n• папку C:\\Program Files\\USBGuard\n• білий список, журнал і пароль (C:\\ProgramData\\USBGuard)\n• налаштування програми в реєстрі та джерело подій у журналі Windows\n\nУсі флешки знову запрацюють. Білий список буде видалено — якщо він знадобиться, спершу зробіть «Експорт».\n\nЦю дію не можна скасувати.",
+  unYes: "Так, видалити все", unNo: "Ні", uninstalling: "Видаляю всі налаштування…",
+  doneTitle: "USBGuard видалено", doneText: "Усі налаштування програми відкочено, флешки працюють як раніше. Вікно можна закрити.",
+  doneErr: "Не вдалося видалити:", pHead: "🔑 Зміна пароля програми", pCur: "Поточний пароль", pNew: "Новий пароль", pNew2: "Повторіть новий пароль",
+  pHint: "Щонайменше 6 символів. Пароль потрібен для відкриття програми та для розблокування з командного рядка.",
+  pMismatch: "Нові паролі не збігаються", pSaved: "Пароль змінено",
+  pwWarn: "⚠ Використовується типовий пароль. Рекомендуємо його змінити.", pwChange: "Змінити пароль"
 },
 en: {
   title: "USB Guard — USB storage control",
@@ -257,7 +363,19 @@ en: {
   nTestToast: "Test notification sent — check the bottom-right corner of the screen", nSavedToast: "Notification settings saved",
   E_BAD_SERIAL: "Invalid serial number", E_DUPLICATE: "This entry is already in the whitelist", E_BAD_FILE: "Invalid file",
   E_NOTIFY_EMPTY: "Notification title and text must not be empty", E_NOTIFY_LONG: "Text is too long (title up to 120, message up to 600 characters)",
-  E_NO_SESSIONS: "No active user sessions"
+  E_NO_SESSIONS: "No active user sessions",
+  loginHint: "Enter the application password", loginPh: "Password", loginBtn: "Sign in", logout: "Log out",
+  E_BAD_PASSWORD: "Wrong password", E_LOCKED: "Too many failed attempts. Please wait a minute.", E_AUTH: "Session ended — please sign in again",
+  E_WEAK_PASSWORD: "The password must be at least 6 characters long",
+  miPw: "Change password", gear: "Settings", miUninstall: "Remove all settings",
+  unTitle: "Remove all USBGuard settings?",
+  unText: "Are you sure you want to remove everything this program has installed on this computer?\n\nThe following will be rolled back:\n• USB blocking policies (registry and Local Group Policy)\n• the USBGuard scheduled task and background agent\n• the C:\\Program Files\\USBGuard folder\n• the whitelist, log and password (C:\\ProgramData\\USBGuard)\n• program settings in the registry and the Windows Event Log source\n\nAll flash drives will work again. The whitelist will be deleted — use “Export” first if you still need it.\n\nThis cannot be undone.",
+  unYes: "Yes, remove everything", unNo: "No", uninstalling: "Removing all settings…",
+  doneTitle: "USBGuard removed", doneText: "All program settings have been rolled back; flash drives work as before. You can close this window.",
+  doneErr: "Could not remove:", pHead: "🔑 Change application password", pCur: "Current password", pNew: "New password", pNew2: "Repeat new password",
+  pHint: "At least 6 characters. The password is required to open the app and to unblock from the command line.",
+  pMismatch: "The new passwords do not match", pSaved: "Password changed",
+  pwWarn: "⚠ The default password is in use. We recommend changing it.", pwChange: "Change password"
 }};
 
 // Переклад рядків журналу (журнал на диску ведеться українською)
@@ -286,7 +404,16 @@ const LOG_EN = [
   [/Фоновий агент встановлено: /, "Background agent installed: "],
   [/Фоновий агент не встановлено: /, "Background agent not installed: "],
   [/S\/N: немає/, "S/N: none"],
-  [/\[імітація toast\]/, "[toast simulation]"]
+  [/\[імітація toast\]/, "[toast simulation]"],
+  [/Вхід у програму виконано/, "Signed in to the app"],
+  [/Невдала спроба входу в програму/, "Failed sign-in attempt"],
+  [/Вхід заблоковано на (\d+) с після (\d+) невдалих спроб/, "Sign-in locked for $1 s after $2 failed attempts"],
+  [/Пароль програми змінено/, "Application password changed"],
+  [/Відмова в розблокуванні з командного рядка: невірний пароль/, "Command-line unblock refused: wrong password"],
+  [/Втручання: політику блокування видалено \((.*)\) — відновлено/, "Tamper: blocking policy was removed ($1) — restored"],
+  [/Не вдалося записати локальну групову політику: /, "Failed to write Local Group Policy: "],
+  [/Не вдалося оновити локальну групову політику: /, "Failed to update Local Group Policy: "],
+  [/\(задача (.*)\)/, "(task $1)"]
 ];
 function logLine(l) {
   if (LANG !== "en") return l;
@@ -300,10 +427,15 @@ function fmtSize(b) {
   return (i < 2 ? b.toFixed(0) : b.toFixed(1)) + " " + u[i];
 }
 
+const FLAGS = {
+  uk: `<svg viewBox="0 0 3 2"><rect width="3" height="1" fill="#0057B7"/><rect y="1" width="3" height="1" fill="#FFD700"/></svg>`,
+  en: `<svg viewBox="0 0 60 30"><clipPath id="fs"><path d="M0,0v30h60V0z"/></clipPath><clipPath id="ft"><path d="M30,15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#fs)"><path d="M0,0v30h60V0z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ft)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></g></svg>`
+};
+
 const T = new URLSearchParams(location.search).get("t") || "";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let LANG = null, S = null, lastKey = "", lastLog = "", busy = false, offline = 0;
+let stopped = false, SESSION = "", LANG = null, S = null, lastKey = "", lastLog = "", busy = false, offline = 0;
 
 function t(k, v) {
   let s = (I18N[LANG || "uk"][k] != null ? I18N[LANG || "uk"][k] : I18N.uk[k]);
@@ -318,16 +450,23 @@ function applyLang(l) {
   document.title = t("title");
   document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = t(e.dataset.i18n));
   document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = t(e.dataset.i18nPh));
-  document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+  $("langFlag").innerHTML = FLAGS[l];
+  $("gearBtn").title = t("gear"); $("gearBtn").setAttribute("aria-label", t("gear"));
+  $("langBtn").title = l === "en" ? "Language: English" : "Мова: українська";
+  document.querySelectorAll("#langList li").forEach(li => li.setAttribute("aria-selected", li.dataset.lang === l));
   lastKey = ""; lastLog = "";
   if (S) render(S);
 }
 
 async function api(path, body) {
   const r = await fetch(path, {method: body === undefined ? "GET" : "POST",
-    headers: {"X-Token": T, "Content-Type": "application/json"},
+    headers: {"X-Token": T, "X-Session": SESSION, "Content-Type": "application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)});
-  if (!r.ok) { const m = (await r.text()).trim(); throw new Error(I18N.uk[m] ? t(m) : (m || ("HTTP " + r.status))); }
+  if (!r.ok) {
+    const m = (await r.text()).trim();
+    if (m === "E_AUTH") lockUI();
+    const err = new Error(I18N.uk[m] ? t(m) : (m || ("HTTP " + r.status))); err.code = m; throw err;
+  }
   return r.headers.get("Content-Type").includes("json") ? r.json() : r.text();
 }
 
@@ -336,11 +475,13 @@ function toast(msg, err) {
   clearTimeout(toast.h); toast.h = setTimeout(() => el.className = "toast", 3800);
 }
 
-function dialog(title, text, okText, danger) {
+function dialog(title, text, okText, danger, cancelText) {
   return new Promise(res => {
     $("mTitle").textContent = title; $("mBody").textContent = text;
+    $("mCancel").textContent = cancelText || t("cancel");
     $("mOk").textContent = okText || "OK"; $("mOk").className = danger ? "danger" : "primary";
-    $("modalBg").style.display = "flex"; $("mOk").focus();
+    $("modalBg").style.display = "flex";
+    (danger ? $("mCancel") : $("mOk")).focus(); // для небезпечних дій Enter = «Ні»
     const done = v => { $("modalBg").style.display = "none"; $("mOk").onclick = $("mCancel").onclick = null; res(v); };
     $("mOk").onclick = () => done(true); $("mCancel").onclick = () => done(false);
   });
@@ -358,11 +499,13 @@ function render(s) {
   S = s;
   if (!LANG) applyLang(s.lang || "uk");
   $("ver").textContent = "v" + s.appVersion;
+  $("pwWarn").style.display = s.pwDefault ? "flex" : "none";
   const st = $("status");
-  if (s.enabled && s.policyActive) { st.className = "status on"; $("statusText").textContent = t("statusOn"); }
-  else if (s.enabled) { st.className = "status warn"; $("statusText").textContent = t("statusWarn"); }
-  else { st.className = "status off"; $("statusText").textContent = t("statusOff"); }
+  if (s.enabled && s.policyActive) { st.className = "need-auth status on"; $("statusText").textContent = t("statusOn"); }
+  else if (s.enabled) { st.className = "need-auth status warn"; $("statusText").textContent = t("statusWarn"); }
+  else { st.className = "need-auth status off"; $("statusText").textContent = t("statusOff"); }
   $("agent").textContent = t("agent") + t("agent_" + s.agent);
+  st.title = t("agent") + t("agent_" + s.agent);
   $("btnBlock").textContent = s.enabled ? t("btnApply") : t("btnBlock");
 
   const key = JSON.stringify([s.devices, s.whitelist]);
@@ -433,14 +576,43 @@ async function removeEntries(values) {
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-add]"); if (a) return addDevices([a.dataset.add]);
   const d = e.target.closest("[data-del]"); if (d) return removeEntries([d.dataset.del]);
-  const l = e.target.closest("[data-lang]");
-  if (l && l.dataset.lang !== LANG) { applyLang(l.dataset.lang); api("/api/lang", {lang: LANG}).catch(() => {}); }
 });
 document.addEventListener("change", e => {
   if (e.target.id === "devAll") document.querySelectorAll(".dchk").forEach(c => c.checked = e.target.checked);
   if (e.target.id === "wlAll") document.querySelectorAll(".wchk").forEach(c => c.checked = e.target.checked);
   updateSel();
 });
+// ---- випадний список мов (лише прапорці)
+document.querySelectorAll("#langList li").forEach(li => li.innerHTML = FLAGS[li.dataset.lang]);
+const langItems = () => [...document.querySelectorAll("#langList li")];
+function langOpen(open) {
+  $("langList").hidden = !open;
+  $("langBtn").setAttribute("aria-expanded", open);
+  if (open) { const cur = langItems().find(li => li.dataset.lang === LANG) || langItems()[0]; langFocus(cur); }
+}
+function langFocus(li) { langItems().forEach(x => x.classList.toggle("active", x === li)); li.focus(); }
+function langPick(l) {
+  langOpen(false); $("langBtn").focus();
+  if (l === LANG) return;
+  applyLang(l);
+  api("/api/lang", {lang: LANG}).catch(() => {});
+}
+$("langBtn").onclick = () => langOpen($("langList").hidden);
+$("langBtn").onkeydown = e => { if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); langOpen(true); } };
+langItems().forEach(li => {
+  li.tabIndex = -1;
+  li.onclick = () => langPick(li.dataset.lang);
+  li.onmousemove = () => li.classList.contains("active") || langFocus(li);
+});
+$("langList").onkeydown = e => {
+  const it = langItems(), i = it.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); langFocus(it[(i + 1) % it.length]); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); langFocus(it[(i - 1 + it.length) % it.length]); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); langPick(it[i].dataset.lang); }
+  else if (e.key === "Escape" || e.key === "Tab") { langOpen(false); $("langBtn").focus(); }
+};
+document.addEventListener("mousedown", e => { if (!$("langList").hidden && !$("lang").contains(e.target)) langOpen(false); });
+
 $("btnAddSel").onclick = () => addDevices([...document.querySelectorAll(".dchk:checked")].map(c => c.value));
 $("btnDelSel").onclick = () => removeEntries([...document.querySelectorAll(".wchk:checked")].map(c => c.value));
 
@@ -508,14 +680,79 @@ $("nSave").onclick = async () => {
   if (r) { $("nBg").style.display = "none"; toast(t("nSavedToast")); }
 };
 
+// ---- вхід / sign-in
+function lockUI() {
+  SESSION = ""; S = null; lastKey = ""; lastLog = "";
+  document.body.classList.add("locked");
+  document.querySelectorAll(".modal-bg").forEach(m => m.style.display = "none");
+  gearOpen(false);
+  $("loginPw").value = ""; setTimeout(() => $("loginPw").focus(), 50);
+}
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+  try {
+    const r = await api("/api/login", {password: $("loginPw").value});
+    SESSION = r.session;
+    document.body.classList.remove("locked");
+    $("loginPw").value = "";
+    render(await api("/api/state"));
+  } catch (err) {
+    $("loginErr").textContent = err.message; $("loginPw").select();
+  } finally { $("loginBtn").disabled = false; }
+};
+async function logout() { try { await api("/api/logout", {}); } catch (e) {} lockUI(); }
+
+// ---- меню шестерні / gear menu
+const menuItems = () => [...document.querySelectorAll("#gearMenu [role=menuitem]")];
+function gearOpen(open, focusFirst) {
+  $("gearMenu").hidden = !open;
+  $("gearBtn").setAttribute("aria-expanded", open);
+  if (open && focusFirst) menuItems()[0].focus();
+}
+$("gearBtn").onclick = () => gearOpen($("gearMenu").hidden, false);
+$("gearBtn").onkeydown = e => { if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); gearOpen(true, true); } };
+$("gearMenu").onkeydown = e => {
+  const it = menuItems(), i = it.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); it[(i + 1) % it.length].focus(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus(); }
+  else if (e.key === "Escape" || e.key === "Tab") { gearOpen(false); $("gearBtn").focus(); }
+};
+$("miPw").onclick = () => { gearOpen(false); pwOpen(); };
+$("miLogout").onclick = () => { gearOpen(false); logout(); };
+$("miUninstall").onclick = async () => {
+  gearOpen(false);
+  if (!await dialog(t("unTitle"), t("unText"), t("unYes"), true, t("unNo"))) return;
+  const r = await run(t("uninstalling"), () => api("/api/uninstall", {}));
+  if (!r) return;
+  SESSION = ""; stopped = true;
+  document.body.classList.add("done");
+  if (r.errors && r.errors.length) $("doneErr").textContent = t("doneErr") + "\n" + r.errors.join("\n");
+};
+document.addEventListener("mousedown", e => { if (!$("gearMenu").hidden && !$("settings").contains(e.target)) gearOpen(false); });
+
+// ---- зміна пароля / change password
+function pwOpen() { ["pCur", "pNew", "pNew2"].forEach(id => $(id).value = ""); $("pBg").style.display = "flex"; $("pCur").focus(); }
+$("pwWarnBtn").onclick = pwOpen;
+$("pCancel").onclick = () => $("pBg").style.display = "none";
+$("pForm").onsubmit = e => { e.preventDefault(); $("pSave").click(); };
+$("pSave").onclick = async () => {
+  if ($("pNew").value !== $("pNew2").value) return toast(t("pMismatch"), true);
+  const r = await run(t("saving"), () => api("/api/password", {current: $("pCur").value, new: $("pNew").value}));
+  if (r) { $("pBg").style.display = "none"; toast(t("pSaved")); render(await api("/api/state")); }
+};
+
 async function poll() {
-  if (!busy) {
-    try { render(await api("/api/state")); offline = 0; }
-    catch (e) { if (++offline === 3) toast(t("lost"), true); }
-  }
-  setTimeout(poll, 2000);
+  if (stopped) return;
+  try {
+    if (!SESSION) { const h = await api("/api/hello"); if (!LANG) applyLang(h.lang || "uk"); $("loginVer").textContent = "v" + h.appVersion; }
+    else if (!busy) render(await api("/api/state"));
+    offline = 0;
+  } catch (e) { if (e.code !== "E_AUTH" && ++offline === 3) toast(t("lost"), true); }
+  setTimeout(poll, SESSION ? 2000 : 10000);
 }
 poll();
+setTimeout(() => $("loginPw").focus(), 100);
 </script>
 </body>
 </html>
